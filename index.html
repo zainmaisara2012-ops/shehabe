@@ -44,15 +44,28 @@ label{font-size:13px;color:var(--mut);display:block;margin-top:8px}
 .box{background:var(--card);border:1px solid var(--ac);border-radius:18px;padding:16px;width:100%;max-width:440px;max-height:90vh;overflow:auto}
 .ctr{font-size:22px;font-weight:800;color:var(--ac);direction:ltr;display:inline-block}
 .toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--ac);color:var(--tx);padding:10px 16px;border-radius:12px;z-index:60;display:none;max-width:90vw;text-align:center}
-.install{display:none;width:100%;margin:0 0 12px;background:var(--ac);color:#04201c;border-color:var(--ac)}
-.ios-hint{display:none;font-size:13px;color:var(--mut);text-align:center;margin-bottom:12px;padding:10px;border:1px dashed var(--bd);border-radius:12px}
+#gate{position:fixed;inset:0;z-index:100;background:#000;display:flex;align-items:center;justify-content:center;padding:20px}
+#gate.hide{display:none}
+.gate-box{width:100%;max-width:380px;text-align:center}
+.gate-txt{color:var(--mut);margin:6px 0 22px;font-size:15px}
+.gate-btn{font-size:18px;padding:16px;margin:0 0 12px}
+.ios-hint{display:none;font-size:13px;color:var(--mut);padding:12px;border:1px dashed var(--bd);border-radius:12px;margin-bottom:12px;line-height:1.7}
+.gate-skip{display:none;background:transparent;border:none;color:var(--mut);font-size:13px;text-decoration:underline;width:100%}
 </style>
 </head>
 <body>
+<div id="gate">
+  <div class="gate-box">
+    <div class="logo" style="margin:0 auto 16px">✨</div>
+    <h1>VELMORA STORE</h1>
+    <p class="gate-txt">ثبّت التطبيق أولاً للدخول إلى المتجر</p>
+    <button id="gateBtn" class="p gate-btn">📲 تثبيت التطبيق</button>
+    <div id="iosHint" class="ios-hint">على الآيفون: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»، ثم افتح التطبيق من شاشتك.</div>
+    <button id="iosDone" class="gate-skip">تم التثبيت، متابعة</button>
+  </div>
+</div>
 
 <!-- ===== شاشة التسجيل ===== -->
-<button id="installBtn" class="install">📲 تثبيت التطبيق</button>
-<div id="iosHint" class="ios-hint">لتثبيت التطبيق على الآيفون: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»</div>
 <div id="login" class="screen on">
   <div class="hd"><div class="logo">✨</div><div><h1>VELMORA STORE</h1><p>سجّل مرة واحدة فقط</p></div></div>
   <div class="card">
@@ -366,27 +379,49 @@ function contactSupport(w) {
 }
 
 
-/* ===== تثبيت التطبيق (PWA) ===== */
+/* ===== بوابة التثبيت ===== */
 let deferredPrompt = null;
-const isStandalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+const isStandalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const gate = document.getElementById("gate");
+const gateBtn = document.getElementById("gateBtn");
+
+function unlockApp() { gate.classList.add("hide"); }
+
+if (isStandalone || localStorage.getItem("installed") === "1") {
+  unlockApp();
+} else if (isIOS) {
+  document.getElementById("iosHint").style.display = "block";
+  document.getElementById("iosDone").style.display = "block";
+  gateBtn.style.display = "none";
+}
+
 window.addEventListener("beforeinstallprompt", e => {
   e.preventDefault();
   deferredPrompt = e;
-  if (!isStandalone) document.getElementById("installBtn").style.display = "block";
 });
-document.getElementById("installBtn").addEventListener("click", async () => {
-  if (!deferredPrompt) { toast("افتح القائمة في المتصفح ثم اختر «تثبيت التطبيق»"); return; }
+
+gateBtn.addEventListener("click", async () => {
+  if (!deferredPrompt) {
+    toast("افتح قائمة المتصفح ⋮ واختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»");
+    return;
+  }
   deferredPrompt.prompt();
-  await deferredPrompt.userChoice;
+  const choice = await deferredPrompt.userChoice;
   deferredPrompt = null;
-  document.getElementById("installBtn").style.display = "none";
+  if (choice.outcome === "accepted") markInstalled();
 });
-window.addEventListener("appinstalled", () => {
-  document.getElementById("installBtn").style.display = "none";
+
+document.getElementById("iosDone").addEventListener("click", markInstalled);
+
+window.addEventListener("appinstalled", markInstalled);
+
+function markInstalled() {
+  localStorage.setItem("installed", "1");
+  unlockApp();
   toast("تم تثبيت التطبيق بنجاح");
-});
-if (isIOS && !isStandalone) document.getElementById("iosHint").style.display = "block";
+}
+
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
 
 /* ===== البدء ===== */
