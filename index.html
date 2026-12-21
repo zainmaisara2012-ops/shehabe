@@ -51,6 +51,8 @@ label{font-size:13px;color:var(--mut);display:block;margin-top:8px}
 .gate-btn{font-size:18px;padding:16px;margin:0 0 12px}
 .ios-hint{display:none;font-size:13px;color:var(--mut);padding:12px;border:1px dashed var(--bd);border-radius:12px;margin-bottom:12px;line-height:1.7}
 .gate-skip{display:none;background:transparent;border:none;color:var(--mut);font-size:13px;text-decoration:underline;width:100%}
+html.light{--bg:#ffffff;--card:#f4f7fb;--tx:#0f172a;--mut:#64748b;--ac:#0ea5e9;--ok:#16a34a;--bad:#dc2626;--bd:#dbe4ee;color-scheme:light}
+html.blue{--bg:#020b1f;--card:#0a1a3a;--tx:#eaf6ff;--mut:#8fb3d9;--ac:#00d4ff;--ok:#22e55a;--bad:#ff4d6d;--bd:#16336b;color-scheme:dark}
 </style>
 </head>
 <body>
@@ -75,6 +77,12 @@ label{font-size:13px;color:var(--mut);display:block;margin-top:8px}
     <label>وسيلة التواصل</label>
     <select id="method"><option value="WA">واتساب</option><option value="TG">تيليجرام</option></select>
     <label>الرقم أو المعرف</label><input id="contact" placeholder="مثال: 963934908034 أو @username" inputmode="text">
+    <label>شكل التطبيق</label>
+    <select id="theme">
+      <option value="dark">داكن</option>
+      <option value="light">فاتح</option>
+      <option value="blue">أزرق</option>
+    </select>
     <button class="p" onclick="saveUser()">دخول</button>
   </div>
 </div>
@@ -229,6 +237,9 @@ function saveUser() {
   if (!fn || !ln || !contact) { toast("يرجى تعبئة جميع الخانات"); return; }
   user = { fn, ln, method, contact };
   save("user", user);
+  const theme = document.getElementById("theme").value;
+  save("theme", theme);
+  applyTheme(theme);
   start();
 }
 function start() {
@@ -381,6 +392,15 @@ function contactSupport(w) {
 
 
 /* ===== بوابة التثبيت ===== */
+function applyTheme(t) {
+  document.documentElement.classList.remove("light", "blue");
+  if (t === "light" || t === "blue") document.documentElement.classList.add(t);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = t === "light" ? "#ffffff" : t === "blue" ? "#020b1f" : "#000000";
+}
+applyTheme(load("theme", "dark"));
+if (user) document.getElementById("theme").value = load("theme", "dark");
+
 let deferredPrompt = null;
 const isStandalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
