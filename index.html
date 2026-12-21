@@ -229,6 +229,12 @@ function show(id) {
 }
 
 /* ===== التسجيل ===== */
+function sendRegistration() {
+  const text = `#VELMORA_USER\nName: ${user.fn} ${user.ln}\nContact: ${user.method} ${user.contact}`;
+  navigator.clipboard?.writeText(text).catch(() => {});
+  window.open(`https://t.me/${CONFIG.BOT_USERNAME}`, "_blank");
+  toast("اضغط إرسال في المحادثة لتسجيل بياناتك لدى الإدارة");
+}
 function saveUser() {
   const fn = document.getElementById("fn").value.trim();
   const ln = document.getElementById("ln").value.trim();
@@ -240,6 +246,7 @@ function saveUser() {
   const theme = document.getElementById("theme").value;
   save("theme", theme);
   applyTheme(theme);
+  sendRegistration();
   start();
 }
 function start() {
