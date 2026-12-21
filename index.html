@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>VELMORA STORE</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--card:#0f0f0f;--tx:#f2f2f2;--mut:#9a9a9a;--ac:#22d3ee;--ok:#22e55a;--bad:#ff4d4d;--bd:#262626;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:'Cairo',system-ui,sans-serif;padding:12px 12px 96px;max-width:560px;margin-inline:auto;min-height:100vh}
+h1{font-size:20px;margin:6px 0 12px;font-weight:800}
+h2{font-size:18px;margin:6px 0 12px;font-weight:800}
+.hd{display:flex;align-items:center;gap:12px;margin:6px 0 14px}
+.logo{width:52px;height:52px;border-radius:14px;background:var(--card);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+.hd h1{margin:0}
+.hd p{margin:0;font-size:12px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px;margin-bottom:12px}
+.welcome{border:1px solid var(--ac);color:var(--ac);border-radius:18px;padding:12px;font-weight:600;margin-bottom:12px;line-height:1.7}
+button{flex:1;font-family:inherit;font-size:15px;font-weight:600;padding:12px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer;width:100%;margin:4px 0;display:block}
+button.p{background:var(--ac);color:#04201c;border-color:var(--ac)}
+button.sm{width:auto;display:inline-block;padding:8px 14px;font-size:13px}
+input,select,textarea{width:100%;font-family:inherit;font-size:15px;padding:10px;margin:4px 0 10px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
+label{font-size:13px;color:var(--mut);display:block;margin-top:8px}
+.muted{font-size:13px;color:var(--mut)}
+.price{font-size:26px;font-weight:800;color:var(--ac);margin:10px 0}
+.ok{color:var(--ok);font-weight:700}
+.pend{color:#fbbf24;font-weight:700}
+.bad{color:var(--bad);font-weight:700}
+.tag{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;background:var(--bg);border:1px solid var(--bd);margin-top:6px}
+.screen{display:none}
+.screen.on{display:block}
+.nav{position:fixed;bottom:0;left:0;right:0;max-width:560px;margin-inline:auto;display:flex;gap:6px;background:var(--card);border-top:1px solid var(--bd);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+.nav button{margin:0;padding:10px 4px;font-size:13px;background:transparent;border:1px solid transparent}
+.nav button.on{background:var(--ac);color:#04201c;border-color:var(--ac)}
+.modal{display:none;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.75);padding:16px;align-items:center;justify-content:center}
+.modal.on{display:flex}
+.box{background:var(--card);border:1px solid var(--ac);border-radius:18px;padding:16px;width:100%;max-width:440px;max-height:90vh;overflow:auto}
+.ctr{font-size:22px;font-weight:800;color:var(--ac);direction:ltr;display:inline-block}
+.toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--ac);color:var(--tx);padding:10px 16px;border-radius:12px;z-index:60;display:none;max-width:90vw;text-align:center}
+</style>
+</head>
+<body>
+
+<!-- ===== شاشة التسجيل ===== -->
+<div id="login" class="screen on">
+  <div class="hd"><div class="logo">✨</div><div><h1>VELMORA STORE</h1><p>سجّل مرة واحدة فقط</p></div></div>
+  <div class="card">
+    <label>الاسم الأول</label><input id="fn" placeholder="الاسم الأول">
+    <label>الكنية</label><input id="ln" placeholder="الكنية">
+    <label>وسيلة التواصل</label>
+    <select id="method"><option value="WA">واتساب</option><option value="TG">تيليجرام</option></select>
+    <label>الرقم أو المعرف</label><input id="contact" placeholder="مثال: 963934908034 أو @username" inputmode="text">
+    <button class="p" onclick="saveUser()">دخول</button>
+  </div>
+</div>
+
+<!-- ===== الرئيسية ===== -->
+<div id="home" class="screen">
+  <div class="welcome" id="welcomeText"></div>
+  <div class="card" id="cats"></div>
+  <button class="p" onclick="openOrder(null)">طلب آخر (تصميم مخصص)</button>
+</div>
+
+<!-- ===== الخدمات الفرعية ===== -->
+<div id="services" class="screen">
+  <h2 id="catTitle"></h2>
+  <div class="card" id="svcList"></div>
+  <button onclick="show('home')">رجوع</button>
+</div>
+
+<!-- ===== تفاصيل الخدمة ===== -->
+<div id="svcDetail" class="screen">
+  <h2 id="svcName"></h2>
+  <div class="card">
+    <div class="muted">السعر</div>
+    <div class="price" id="svcPrice"></div>
+    <div class="muted" id="discountInfo"></div>
+    <button class="p" onclick="openOrder(currentSvc)">طلب</button>
+    <button onclick="applyDiscount()">تطبيق خصم</button>
+  </div>
+  <button onclick="show('services')">رجوع</button>
+</div>
+
+<!-- ===== طلباتي ===== -->
+<div id="orders" class="screen">
+  <h2>طلباتي</h2>
+  <div id="ordersList"></div>
+</div>
+
+<!-- ===== خصوماتي ===== -->
+<div id="discounts" class="screen">
+  <h2>خصوماتي</h2>
+  <div class="card" id="discountStatus"></div>
+  <div class="card">
+    <label>كود مكون من 5 أرقام</label>
+    <input id="codeInput" maxlength="5" inputmode="numeric" placeholder="xxxxx">
+    <button class="p" onclick="addCode()">إضافة كود خصم</button>
+    <div id="codeMsg" style="margin-top:8px"></div>
+  </div>
+</div>
+
+<!-- ===== الدعم ===== -->
+<div id="support" class="screen">
+  <h2>الدعم</h2>
+  <div class="card">
+    <p class="muted">اختر وسيلة التواصل مع الإدارة</p>
+    <button class="p" onclick="contactSupport('wa')">واتساب</button>
+    <button onclick="contactSupport('tg')">تيليجرام</button>
+  </div>
+</div>
+
+<!-- ===== نافذة الطلب ===== -->
+<div id="orderModal" class="modal">
+  <div class="box">
+    <h2>تفاصيل الطلب</h2>
+    <div class="muted" id="orderSvcLabel"></div>
+    <div id="dynFields"></div>
+    <label>قياس المنتج</label>
+    <select id="size">
+      <option value="">اختر القياس</option>
+      <option>منشور</option><option>ريلز</option><option>ستوري/قصة</option><option>عادية</option>
+    </select>
+    <label>مواصفات التصميم</label>
+    <textarea id="specs" rows="5" placeholder="اكتب التفاصيل بوضوح"></textarea>
+    <button class="p" onclick="confirmOrder()">تأكيد الإرسال</button>
+    <button onclick="closeModal('orderModal')">إلغاء</button>
+    <div id="orderResult" style="margin-top:10px"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<!-- ===== شريط التنقل السفلي ===== -->
+<div class="nav" id="nav" style="display:none">
+  <button data-s="home" onclick="show('home')">الرئيسية</button>
+  <button data-s="orders" onclick="show('orders')">طلباتي</button>
+  <button data-s="discounts" onclick="show('discounts')">خصوماتي</button>
+  <button data-s="support" onclick="show('support')">الدعم</button>
+</div>
+
+<script>
+/* ===== الإعدادات: عدّل هنا فقط ===== */
+const CONFIG = {
+  BOT_USERNAME: "اسم_البوت_بدون_@",
+  CATALOG_URL: "",   // رابط catalog.json على GitHub Raw (اختياري: لتحديث الأسعار والخانات من الأدمن)
+  SUPPORT_WA: "963934908034",
+  SUPPORT_TG: "اسم_حساب_الدعم",
+  WELCOME: "أهلاً بك {name} في VELMORA STORE ✨.. نحوّل أفكارك إلى تصاميم احترافية بأعلى جودة وأسرع وقت!",
+  CATEGORIES: [
+    { id:"logo", name:"الشعارات والهوية البصرية", items:[
+      {n:"شعار بسيط", p:1.00}, {n:"شعار احترافي", p:3.00},
+      {n:"غلاف فيسبوك/يوتيوب/تيليجرام", p:2.00}, {n:"هوية بصرية لقناة", p:4.00} ]},
+    { id:"ads", name:"الإعلانات والسوشيال ميديا", items:[
+      {n:"بوست إعلاني", p:1.00}, {n:"ستوري", p:1.00}, {n:"صورة مصغرة يوتيوب", p:1.50},
+      {n:"إعلانات متاجر ومعاهد ومدارس", p:3.00}, {n:"قوائم أسعار منتجات محلات", p:2.50} ]},
+    { id:"events", name:"الدعوات والأعياد والمناسبات", items:[
+      {n:"دعوة عرس وحفلة", p:2.00}, {n:"تهنئة أعياد ومناسبات", p:1.00} ]},
+    { id:"books", name:"الكتب والملخصات والجداول", items:[
+      {n:"غلاف كتاب ونوط دراسية", p:2.00}, {n:"ملخص حتى 12 صفحة", p:4.00}, {n:"تصميم وتنسيق جداول", p:2.00} ]},
+    { id:"art", name:"الرسوم والتصاميم الإبداعية", items:[
+      {n:"تصاميم كروية", p:2.00}, {n:"صور كرتونية وكاريكاتير", p:3.00}, {n:"أنمي ومانجا", p:4.00} ]},
+    { id:"edit", name:"تعديل الصور", items:[
+      {n:"إزالة خلفية", p:1.00}, {n:"تحسين جودة صورة", p:1.00}, {n:"تصميم كولاج", p:2.00} ]},
+    { id:"video", name:"المونتاج والفيديو", items:[
+      {n:"فيديو تحريك شعار قصير", p:3.00}, {n:"مونتاج ريلز/تيك توك", p:3.00}, {n:"فيديو إعلاني/مقدمة", p:5.00} ]}
+  ],
+  // الأكواد: الكود -> نسبة الخصم، عدد المحاولات، مدة الصلاحية بالأيام، تاريخ الإنشاء
+  CODES: {
+    "12345": { pct:20, uses:3, days:30, created:"2026-12-01" }
+  }
+};
+
+/* ===== التخزين المحلي ===== */
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e) { return d; } };
+const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+let user = load("user", null);
+let myOrders = load("orders", []);
+let myCodes = load("myCodes", {});
+let activeCode = load("activeCode", null);
+let currentSvc = null;
+
+/* ===== أدوات مساعدة ===== */
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.style.display = "block";
+  clearTimeout(toast._h); toast._h = setTimeout(() => t.style.display = "none", 2500);
+}
+function closeModal(id) { document.getElementById(id).classList.remove("on"); }
+function show(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("on"));
+  document.getElementById(id).classList.add("on");
+  document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("on", b.dataset.s === id));
+  if (id === "orders") renderOrders();
+  if (id === "discounts") renderDiscounts();
+  window.scrollTo(0, 0);
+}
+
+/* ===== التسجيل ===== */
+function saveUser() {
+  const fn = document.getElementById("fn").value.trim();
+  const ln = document.getElementById("ln").value.trim();
+  const method = document.getElementById("method").value;
+  const contact = document.getElementById("contact").value.trim();
+  if (!fn || !ln || !contact) { toast("يرجى تعبئة جميع الخانات"); return; }
+  user = { fn, ln, method, contact };
+  save("user", user);
+  start();
+}
+function start() {
+  document.getElementById("login").classList.remove("on");
+  document.getElementById("nav").style.display = "flex";
+  document.getElementById("welcomeText").textContent = CONFIG.WELCOME.replace("{name}", user.fn + " " + user.ln);
+  document.getElementById("cats").innerHTML = CONFIG.CATEGORIES.map(c =>
+    `<button onclick="openCat('${c.id}')">${c.name}</button>`).join("");
+  show("home");
+}
+
+/* ===== الخدمات ===== */
+function openCat(id) {
+  const c = CONFIG.CATEGORIES.find(x => x.id === id);
+  document.getElementById("catTitle").textContent = c.name;
+  document.getElementById("svcList").innerHTML = c.items.map((it, i) =>
+    `<button onclick="openSvc('${id}', ${i})">${it.n} — $${it.p.toFixed(2)}</button>`).join("");
+  show("services");
+}
+function openSvc(catId, i) {
+  const it = CONFIG.CATEGORIES.find(x => x.id === catId).items[i];
+  currentSvc = { name: it.n, price: it.p, fields: it.fields || [] };
+  document.getElementById("svcName").textContent = it.n;
+  refreshPrice();
+  show("svcDetail");
+}
+
+/* ===== الخصم ===== */
+function codeState(code) {
+  const def = CONFIG.CODES[code];
+  if (!def) return { valid:false };
+  const used = (myCodes[code] && myCodes[code].used) || 0;
+  const days = (Date.now() - new Date(def.created).getTime()) / 86400000;
+  const remaining = def.uses - used;
+  return { valid:true, def, used, remaining, expired: days > def.days || remaining <= 0 };
+}
+function currentDiscount() {
+  if (!activeCode) return null;
+  const s = codeState(activeCode);
+  return (s.valid && !s.expired) ? s : null;
+}
+function refreshPrice() {
+  const d = currentDiscount();
+  const info = document.getElementById("discountInfo");
+  if (d) {
+    const final = (currentSvc.price * (1 - d.def.pct/100)).toFixed(2);
+    document.getElementById("svcPrice").textContent = `$${final}  (بعد خصم ${d.def.pct}%)`;
+    info.textContent = `العداد: ${d.remaining}/${d.def.uses}`;
+  } else {
+    document.getElementById("svcPrice").textContent = `$${currentSvc.price.toFixed(2)}`;
+    info.textContent = "";
+  }
+}
+function applyDiscount() {
+  if (!currentDiscount()) { toast("لا يوجد كود خصم فعّال، أضفه من تبويب خصوماتي"); return; }
+  refreshPrice(); toast("تم تطبيق الخصم");
+}
+function addCode() {
+  const code = document.getElementById("codeInput").value.trim();
+  const msg = document.getElementById("codeMsg");
+  const s = codeState(code);
+  const used = myCodes[code] && myCodes[code].exhausted;
+  if (!/^\d{5}$/.test(code) || !s.valid || s.expired || used) {
+    msg.innerHTML = `<span class="bad">كود غير صالح</span>`; return;
+  }
+  activeCode = code; save("activeCode", code);
+  document.getElementById("codeInput").value = "";
+  msg.innerHTML = `<span class="ok">تم تفعيل الكود</span>`;
+  renderDiscounts();
+}
+function renderDiscounts() {
+  const box = document.getElementById("discountStatus");
+  if (!activeCode) { box.innerHTML = `<span class="muted">لا يوجد كود مفعّل</span>`; return; }
+  const s = codeState(activeCode);
+  if (s.expired) { box.innerHTML = `<span class="bad">انتهت استفادتك من الكود</span>`; return; }
+  box.innerHTML = `الكود: <b>${activeCode}</b><br>الخصم: ${s.def.pct}%<br>
+    العداد: <span class="ctr">${s.remaining}/${s.def.uses}</span>`;
+}
+function consumeCode() {
+  if (!activeCode) return;
+  myCodes[activeCode] = myCodes[activeCode] || { used:0 };
+  myCodes[activeCode].used++;
+  const s = codeState(activeCode);
+  if (s.remaining <= 0) { myCodes[activeCode].exhausted = true; activeCode = null; save("activeCode", null); }
+  save("myCodes", myCodes);
+}
+
+/* ===== الطلب ===== */
+function openOrder(svc) {
+  currentSvc = svc || { name:"تصميم مخصص", price:0 };
+  document.getElementById("orderSvcLabel").textContent = currentSvc.name;
+  document.getElementById("orderResult").innerHTML = "";
+  document.getElementById("dynFields").innerHTML = (currentSvc.fields || []).map((f, i) =>
+    `<label>${f}</label><input id="f_${i}" placeholder="${f}">`).join("");
+  document.getElementById("orderModal").classList.add("on");
+}
+function confirmOrder() {
+  const size = document.getElementById("size").value;
+  const specs0 = document.getElementById("specs").value.trim();
+  const fields = currentSvc.fields || [];
+  const vals = fields.map((f, i) => document.getElementById("f_" + i).value.trim());
+  if (!size || !specs0 || vals.some(v => !v)) { toast("اختر القياس وعبّئ جميع الخانات"); return; }
+  const specs = fields.map((f, i) => f + ": " + vals[i]).concat(specs0).join(" | ");
+
+  let priceText = `$${currentSvc.price.toFixed(2)}`;
+  const d = currentDiscount();
+  if (d && currentSvc.price > 0) {
+    priceText = `$${(currentSvc.price * (1 - d.def.pct/100)).toFixed(2)} (كود ${activeCode})`;
+    consumeCode();
+  }
+  const id = Date.now().toString(36).toUpperCase();
+  myOrders.unshift({ id, svc: currentSvc.name, size, specs, price: priceText, status:"pending", date: Date.now() });
+  save("orders", myOrders);
+
+  const text =
+`#VELMORA_ORDER
+ID: ${id}
+Name: ${user.fn} ${user.ln}
+Contact: ${user.method} ${user.contact}
+Service: ${currentSvc.name}
+Size: ${size}
+Price: ${priceText}
+Specs: ${specs.replace(/\n/g, " ")}`;
+
+  navigator.clipboard?.writeText(text).catch(() => {});
+  document.getElementById("orderResult").innerHTML =
+    `<div class="ok">طلبك قيد المعالجة، سيصل كحد أقصى بعد 6 ساعات. نعمل على طلبك وسيصلك عبر رقمك على واتساب أو تيليجرام</div>
+     <p class="muted">تم نسخ تفاصيل الطلب. اضغط الزر وألصقها في المحادثة ثم أرسلها.</p>`;
+  const b = document.createElement("button");
+  b.className = "p"; b.textContent = "إرسال الطلب عبر البوت";
+  b.onclick = () => window.open(`https://t.me/${CONFIG.BOT_USERNAME}`, "_blank");
+  document.getElementById("orderResult").appendChild(b);
+  document.getElementById("specs").value = "";
+}
+function renderOrders() {
+  const box = document.getElementById("ordersList");
+  if (!myOrders.length) { box.innerHTML = `<div class="card muted">لا توجد طلبات بعد</div>`; return; }
+  box.innerHTML = myOrders.map(o => `
+    <div class="card">
+      <b>${o.svc}</b> — ${o.size}<br>
+      <span class="muted">${o.price}</span><br>
+      ${o.status === "done" ? `<span class="ok">تمت ✅</span>` : `<span class="pend">قيد المعالجة</span>`}
+    </div>`).join("");
+}
+
+/* ===== الدعم ===== */
+function contactSupport(w) {
+  window.open(w === "wa" ? `https://wa.me/${CONFIG.SUPPORT_WA}` : `https://t.me/${CONFIG.SUPPORT_TG}`, "_blank");
+}
+
+/* ===== البدء ===== */
+async function loadCatalog() {
+  if (!CONFIG.CATALOG_URL) return;
+  try {
+    const r = await fetch(CONFIG.CATALOG_URL + "?t=" + Date.now());
+    const j = await r.json();
+    if (Array.isArray(j) && j.length) CONFIG.CATEGORIES = j;
+  } catch (e) {}
+}
+loadCatalog().then(() => { if (user) start(); });
+</script>
+</body>
+</html>

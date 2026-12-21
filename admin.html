@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>لوحة الأدمن - VELMORA STORE</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--card:#0f0f0f;--tx:#f2f2f2;--mut:#9a9a9a;--ac:#22d3ee;--ok:#22e55a;--bad:#ff4d4d;--bd:#262626;color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:'Cairo',system-ui,sans-serif;padding:12px;max-width:560px;margin-inline:auto;min-height:100vh}
+h1{font-size:20px;margin:6px 0 12px;font-weight:800}
+h2{font-size:18px;margin:6px 0 12px;font-weight:800}
+.hd{display:flex;align-items:center;gap:12px;margin:6px 0 14px}
+.logo{width:52px;height:52px;border-radius:14px;background:var(--card);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+.hd h1{margin:0}.hd p{margin:0;font-size:12px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px;margin-bottom:12px}
+button,a.btn{font-family:inherit;font-size:14px;font-weight:600;padding:10px 12px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer;margin:4px 4px 4px 0;display:inline-block;text-decoration:none}
+button.p{background:var(--ac);color:#04201c;border-color:var(--ac)}
+input,select,textarea{width:100%;font-family:inherit;font-size:15px;padding:10px;margin:4px 0 10px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
+textarea{direction:ltr;font-size:12px}
+label{font-size:13px;color:var(--mut);display:block;margin-top:8px}
+.muted{font-size:13px;color:var(--mut)}
+.ok{color:var(--ok);font-weight:700}
+.pend{color:#fbbf24;font-weight:700}
+.bad{color:var(--bad);font-weight:700}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}
+.tabs button.on{background:var(--ac);color:#04201c;border-color:var(--ac)}
+.hidden{display:none}
+.toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--ac);padding:10px 16px;border-radius:12px;z-index:60;display:none;max-width:90vw;text-align:center}
+</style>
+</head>
+<body>
+
+<!-- ===== الدخول ===== -->
+<div id="loginBox">
+  <div class="hd"><div class="logo">🔐</div><div><h1>دخول الأدمن</h1><p>VELMORA STORE</p></div></div>
+  <div class="card">
+    <label>كلمة مرور الأدمن</label>
+    <input id="pass" type="password" placeholder="كلمة المرور">
+    <button class="p" onclick="login()">دخول</button>
+  </div>
+</div>
+
+<!-- ===== اللوحة ===== -->
+<div id="panel" class="hidden">
+  <div class="hd"><div class="logo">🛠️</div><div><h1>لوحة الأدمن</h1><p id="stat"></p></div></div>
+  <div class="tabs">
+    <button data-t="orders" class="on" onclick="tab('orders')">الطلبات</button>
+    <button data-t="users" onclick="tab('users')">المستخدمون</button>
+    <button data-t="catalog" onclick="tab('catalog')">الخدمات والأسعار</button>
+    <button data-t="codes" onclick="tab('codes')">الأكواد</button>
+    <button data-t="settings" onclick="tab('settings')">الإعدادات</button>
+    <button onclick="sync()">تحديث الطلبات</button>
+    <button onclick="logout()">خروج</button>
+  </div>
+  <div id="content"></div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+/* ===== الإعدادات ===== */
+const ADMIN_PASSWORD = "ahmad123";
+const MARK = "#VELMORA_ORDER";
+
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch(e) { return d; } };
+const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+let orders = load("admin_orders", []);
+let users = load("admin_users", {});
+let codes = load("admin_codes", {});
+const DEFAULT_CATALOG = [
+  { id:"logo", name:"الشعارات والهوية البصرية", items:[{n:"شعار بسيط",p:1,fields:[]},{n:"شعار احترافي",p:3,fields:[]},{n:"غلاف فيسبوك/يوتيوب/تيليجرام",p:2,fields:[]},{n:"هوية بصرية لقناة",p:4,fields:[]}] },
+  { id:"ads", name:"الإعلانات والسوشيال ميديا", items:[{n:"بوست إعلاني",p:1,fields:[]},{n:"ستوري",p:1,fields:[]},{n:"صورة مصغرة يوتيوب",p:1.5,fields:[]},{n:"إعلانات متاجر ومعاهد ومدارس",p:3,fields:[]},{n:"قوائم أسعار منتجات محلات",p:2.5,fields:[]}] },
+  { id:"events", name:"الدعوات والأعياد والمناسبات", items:[{n:"دعوة عرس وحفلة",p:2,fields:[]},{n:"تهنئة أعياد ومناسبات",p:1,fields:[]}] },
+  { id:"books", name:"الكتب والملخصات والجداول", items:[{n:"غلاف كتاب ونوط دراسية",p:2,fields:[]},{n:"ملخص حتى 12 صفحة",p:4,fields:[]},{n:"تصميم وتنسيق جداول",p:2,fields:[]}] },
+  { id:"art", name:"الرسوم والتصاميم الإبداعية", items:[{n:"تصاميم كروية",p:2,fields:[]},{n:"صور كرتونية وكاريكاتير",p:3,fields:[]},{n:"أنمي ومانجا",p:4,fields:[]}] },
+  { id:"edit", name:"تعديل الصور", items:[{n:"إزالة خلفية",p:1,fields:[]},{n:"تحسين جودة صورة",p:1,fields:[]},{n:"تصميم كولاج",p:2,fields:[]}] },
+  { id:"video", name:"المونتاج والفيديو", items:[{n:"فيديو تحريك شعار قصير",p:3,fields:[]},{n:"مونتاج ريلز/تيك توك",p:3,fields:[]},{n:"فيديو إعلاني/مقدمة",p:5,fields:[]}] }
+];
+let catalog = load("admin_catalog", DEFAULT_CATALOG);
+let offset = load("admin_offset", 0);
+let currentTab = "orders";
+
+function toast(m) {
+  const t = document.getElementById("toast");
+  t.textContent = m; t.style.display = "block";
+  clearTimeout(toast._h); toast._h = setTimeout(() => t.style.display = "none", 2500);
+}
+
+window.addEventListener("load", () => {
+  if (sessionStorage.getItem("admin_ok")) showPanel();
+});
+
+function login() {
+  const p = document.getElementById("pass").value;
+  if (p !== ADMIN_PASSWORD) { toast("كلمة المرور غير صحيحة"); return; }
+  sessionStorage.setItem("admin_ok", "1");
+  showPanel();
+}
+function logout() { sessionStorage.removeItem("admin_ok"); location.reload(); }
+function showPanel() {
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("panel").classList.remove("hidden");
+  render(); sync();
+}
+function tab(t) {
+  currentTab = t;
+  document.querySelectorAll(".tabs button[data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+  render();
+}
+
+/* ===== سحب الطلبات من البوت ===== */
+async function sync() {
+  const token = localStorage.getItem("admin_token");
+  if (!token) return;
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${token}/getUpdates?offset=${offset}&timeout=0`);
+    const data = await res.json();
+    if (!data.ok) { toast("تعذر الاتصال بالبوت: " + data.description); return; }
+    let added = 0;
+    for (const u of data.result) {
+      offset = u.update_id + 1;
+      const text = (u.message && u.message.text) || "";
+      if (!text.startsWith(MARK)) continue;
+      const o = parseOrder(text);
+      if (!o.id || orders.some(x => x.id === o.id)) continue;
+      o.status = "pending";
+      o.date = u.message.date * 1000;
+      orders.unshift(o);
+      users[o.contact] = { name: o.name, contact: o.contact };
+      added++;
+    }
+    save("admin_orders", orders); save("admin_users", users); save("admin_offset", offset);
+    if (added) toast(`تم استلام ${added} طلب جديد`);
+    render();
+  } catch (e) { toast("تعذر الاتصال بالإنترنت، حاول لاحقاً"); }
+}
+function parseOrder(text) {
+  const get = k => { const m = text.match(new RegExp("^" + k + ":\\s*(.*)$", "m")); return m ? m[1].trim() : ""; };
+  return { id:get("ID"), name:get("Name"), contact:get("Contact"), svc:get("Service"), size:get("Size"), price:get("Price"), specs:get("Specs") };
+}
+
+/* ===== الروابط ===== */
+function chatLink(c) {
+  if (c.startsWith("TG")) return "https://t.me/" + c.replace(/^TG\s*/, "").replace("@", "");
+  return "https://wa.me/" + c.replace(/^WA\s*/, "").replace(/\D/g, "");
+}
+function plain(c) { return c.replace(/^(WA|TG)\s*/, ""); }
+
+/* ===== العرض ===== */
+function render() {
+  document.getElementById("stat").textContent = `طلبات: ${orders.length} | مستخدمون: ${Object.keys(users).length}`;
+  const box = document.getElementById("content");
+  if (currentTab === "orders") return renderOrders(box);
+  if (currentTab === "users") return renderUsers(box);
+  if (currentTab === "codes") return renderCodes(box);
+  if (currentTab === "settings") return renderSettings(box);
+  if (currentTab === "catalog") return renderCatalog(box);
+}
+function renderOrders(box) {
+  if (!orders.length) { box.innerHTML = `<div class="card muted">لا توجد طلبات. اضغط تحديث بعد وصول طلبات جديدة</div>`; return; }
+  box.innerHTML = orders.map((o, i) => `
+    <div class="card">
+      <b>${o.name}</b> <span class="muted">(${o.contact})</span><br>
+      الخدمة: ${o.svc}<br>القياس: ${o.size}<br>السعر: ${o.price}<br>
+      المواصفات: ${o.specs}<br>
+      <button onclick="copyText('${plain(o.contact)}')">نسخ الرقم</button>
+      <a class="btn" href="${chatLink(o.contact)}" target="_blank">فتح المحادثة</a>
+      ${o.status === "done" ? `<span class="ok">تمت ✅</span>` : `<button class="p" onclick="markDone(${i})">تم الإنجاز</button>`}
+    </div>`).join("");
+}
+function renderUsers(box) {
+  const list = Object.values(users);
+  if (!list.length) { box.innerHTML = `<div class="card muted">لا يوجد مستخدمون بعد</div>`; return; }
+  box.innerHTML = list.map(u => `
+    <div class="card"><b>${u.name}</b><br><span class="muted">${u.contact}</span><br>
+    <a class="btn" href="${chatLink(u.contact)}" target="_blank">مراسلة</a></div>`).join("");
+}
+function renderCodes(box) {
+  const rows = Object.entries(codes).map(([c, d]) => `
+    <div class="card">الكود: <b>${c}</b> | الخصم ${d.pct}% | ${d.uses} طلبات | ${d.days} يوم
+      <br><span class="muted">أُنشئ: ${d.created}</span>
+      <button onclick="delCode('${c}')">حذف</button></div>`).join("");
+  box.innerHTML = `
+    <div class="card">
+      <h2>كود خصم جديد</h2>
+      <label>الكود (5 أرقام)</label><input id="nc" maxlength="5" inputmode="numeric">
+      <label>نسبة الخصم %</label><input id="np" type="number" value="20">
+      <label>عدد الطلبات المسموحة</label><input id="nu" type="number" value="3">
+      <label>مدة الصلاحية بالأيام</label><input id="nd" type="number" value="30">
+      <button class="p" onclick="addCode()">إنشاء الكود</button>
+    </div>
+    <div class="card"><b>ملاحظة:</b> الأكواد تُنسخ إلى الإعدادات ثم تُحدّث في ملف التطبيق على GitHub.</div>
+    ${rows || `<div class="card muted">لا توجد أكواد</div>`}
+    <div class="card"><label>سطر الكود للصقه في index.html داخل CODES</label>
+      <textarea id="codeSnippet" rows="4" readonly></textarea>
+      <button onclick="copySnippet()">نسخ</button></div>`;
+  updateSnippet();
+}
+function addCode() {
+  const c = document.getElementById("nc").value.trim();
+  if (!/^\d{5}$/.test(c)) { toast("الكود يجب أن يكون 5 أرقام"); return; }
+  codes[c] = {
+    pct: +document.getElementById("np").value,
+    uses: +document.getElementById("nu").value,
+    days: +document.getElementById("nd").value,
+    created: new Date().toISOString().slice(0, 10)
+  };
+  save("admin_codes", codes); toast("تم إنشاء الكود"); render();
+}
+function delCode(c) { delete codes[c]; save("admin_codes", codes); render(); }
+function updateSnippet() {
+  const el = document.getElementById("codeSnippet");
+  if (!el) return;
+  el.value = Object.entries(codes).map(([c, d]) =>
+    `    "${c}": { pct:${d.pct}, uses:${d.uses}, days:${d.days}, created:"${d.created}" }`).join(",\n");
+}
+function copySnippet() { navigator.clipboard?.writeText(document.getElementById("codeSnippet").value); toast("تم النسخ"); }
+
+function renderSettings(box) {
+  const s = load("admin_settings", { SUPPORT_WA:"963934908034", SUPPORT_TG:"", BOT_USERNAME:"", WELCOME:"أهلاً بك {name} في VELMORA STORE ✨.. نحوّل أفكارك إلى تصاميم احترافية بأعلى جودة وأسرع وقت!" });
+  box.innerHTML = `
+    <div class="card">
+      <h2>إعدادات الدعم والترحيب</h2>
+      <label>رقم واتساب الدعم</label><input id="sWa" value="${s.SUPPORT_WA}">
+      <label>معرف تيليجرام الدعم (بدون @)</label><input id="sTg" value="${s.SUPPORT_TG}">
+      <label>اسم بوت الطلبات (بدون @)</label><input id="sBot" value="${s.BOT_USERNAME}">
+      <label>توكن البوت (يُحفظ في هذا الجهاز فقط)</label><input id="sTok" type="password" placeholder="123456:ABC..." value="${localStorage.getItem('admin_token') || ''}">
+      <label>نص العبارة الترحيبية ({name} يُستبدل بالاسم)</label><textarea id="sWel" rows="3">${s.WELCOME}</textarea>
+      <button class="p" onclick="saveSettings()">حفظ</button>
+    </div>
+    <div class="card">
+      <label>أسطر الإعدادات للصقها في index.html (CONFIG)</label>
+      <textarea id="cfgOut" rows="6" readonly></textarea>
+      <button onclick="copyCfg()">نسخ</button>
+    </div>`;
+  updateCfg();
+}
+function saveSettings() {
+  const s = {
+    SUPPORT_WA: document.getElementById("sWa").value.trim(),
+    SUPPORT_TG: document.getElementById("sTg").value.trim().replace("@", ""),
+    BOT_USERNAME: document.getElementById("sBot").value.trim().replace("@", ""),
+    WELCOME: document.getElementById("sWel").value
+  };
+  save("admin_settings", s);
+  const tok = document.getElementById("sTok").value.trim();
+  if (tok) localStorage.setItem("admin_token", tok);
+  toast("تم الحفظ"); renderSettings(document.getElementById("content"));
+}
+function updateCfg() {
+  const s = load("admin_settings", {});
+  const el = document.getElementById("cfgOut");
+  if (!el) return;
+  el.value = `BOT_USERNAME: "${s.BOT_USERNAME || ""}",\nSUPPORT_WA: "${s.SUPPORT_WA || ""}",\nSUPPORT_TG: "${s.SUPPORT_TG || ""}",\nWELCOME: "${(s.WELCOME || "").replace(/"/g, '\\"')}"`;
+}
+function copyCfg() { navigator.clipboard?.writeText(document.getElementById("cfgOut").value); toast("تم النسخ"); }
+
+function renderCatalog(box) {
+  box.innerHTML = catalog.map((c, ci) => `
+    <div class="card"><h2>${c.name}</h2>
+    ${c.items.map((it, ii) => `
+      <div class="card">
+        <label>اسم الخدمة</label><input id="n_${ci}_${ii}" value="${it.n}">
+        <label>السعر $</label><input id="p_${ci}_${ii}" type="number" step="0.01" value="${it.p}">
+        <label>الخانات التي يملأها الزبون (افصل بفاصلة، مثال: الطول, الشكل, التفاصيل)</label>
+        <input id="f_${ci}_${ii}" value="${(it.fields || []).join(', ')}">
+        <button onclick="delItem(${ci},${ii})">حذف الخدمة</button>
+      </div>`).join("")}
+    <label>إضافة خدمة جديدة</label>
+    <input id="nn_${ci}" placeholder="اسم الخدمة">
+    <input id="np_${ci}" type="number" step="0.01" placeholder="السعر">
+    <input id="nf_${ci}" placeholder="الخانات (مثال: الطول, الشكل)">
+    <button class="p" onclick="addItem(${ci})">إضافة</button>
+    </div>`).join("") + `
+    <div class="card">
+      <button class="p" onclick="saveCatalog()">حفظ الأسعار والخدمات</button>
+      <label>JSON للصقه في ملف catalog.json على GitHub</label>
+      <textarea id="catOut" rows="8" readonly></textarea>
+      <button onclick="copyCat()">نسخ</button>
+    </div>`;
+  updateCatOut();
+}
+function readCatalogFromInputs() {
+  catalog.forEach((c, ci) => c.items.forEach((it, ii) => {
+    const n = document.getElementById(`n_${ci}_${ii}`);
+    if (!n) return;
+    it.n = n.value.trim() || it.n;
+    it.p = parseFloat(document.getElementById(`p_${ci}_${ii}`).value) || 0;
+    it.fields = document.getElementById(`f_${ci}_${ii}`).value.split(",").map(s => s.trim()).filter(Boolean);
+  }));
+}
+function saveCatalog() {
+  readCatalogFromInputs();
+  save("admin_catalog", catalog);
+  toast("تم الحفظ");
+  renderCatalog(document.getElementById("content"));
+}
+function addItem(ci) {
+  const n = document.getElementById(`nn_${ci}`).value.trim();
+  if (!n) { toast("اكتب اسم الخدمة"); return; }
+  readCatalogFromInputs();
+  catalog[ci].items.push({
+    n,
+    p: parseFloat(document.getElementById(`np_${ci}`).value) || 0,
+    fields: document.getElementById(`nf_${ci}`).value.split(",").map(s => s.trim()).filter(Boolean)
+  });
+  save("admin_catalog", catalog);
+  toast("تمت الإضافة");
+  renderCatalog(document.getElementById("content"));
+}
+function delItem(ci, ii) {
+  readCatalogFromInputs();
+  catalog[ci].items.splice(ii, 1);
+  save("admin_catalog", catalog);
+  renderCatalog(document.getElementById("content"));
+}
+function updateCatOut() {
+  const el = document.getElementById("catOut");
+  if (el) el.value = JSON.stringify(catalog, null, 2);
+}
+function copyCat() { navigator.clipboard?.writeText(document.getElementById("catOut").value); toast("تم النسخ"); }
+
+/* ===== إجراءات ===== */
+function markDone(i) { orders[i].status = "done"; save("admin_orders", orders); render(); }
+function copyText(t) { navigator.clipboard?.writeText(t); toast("تم النسخ"); }
+</script>
+</body>
+</html>
