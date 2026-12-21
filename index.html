@@ -64,7 +64,7 @@ html.blue{--bg:#020b1f;--card:#0a1a3a;--tx:#eaf6ff;--mut:#8fb3d9;--ac:#00d4ff;--
     <a id="gateBtn" class="p gate-btn" href="velmora-store.apk" download style="display:block;text-decoration:none;text-align:center;border-radius:12px;padding:16px;margin-bottom:12px">⬇️ تحميل التطبيق</a>
     <p id="gateMsg" class="gate-txt" style="display:none;color:#fbbf24"></p>
     <div id="iosHint" class="ios-hint">على الآيفون: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»، ثم افتح التطبيق من شاشتك.</div>
-    <button id="iosDone" class="gate-skip">تم التثبيت، متابعة</button>
+    <button id="iosDone" class="gate-skip">المتابعة دون تطبيق</button>
   </div>
 </div>
 
@@ -422,6 +422,24 @@ window.addEventListener("beforeinstallprompt", e => {
   deferredPrompt = e;
 });
 
+
+
+/* ===== زر التحميل المباشر ===== */
+gateBtn.addEventListener("click", async e => {
+  e.preventDefault();
+  const m = document.getElementById("gateMsg");
+  m.style.display = "block";
+  m.style.color = "#fbbf24";
+  m.textContent = "جارٍ التحميل...";
+  try {
+    const r = await fetch("velmora-store.apk", { method: "HEAD", cache: "no-store" });
+    if (!r.ok) throw new Error("missing");
+    m.style.display = "none";
+    window.location.href = "velmora-store.apk";
+  } catch (err) {
+    m.textContent = "ملف التطبيق غير متوفر حالياً على الموقع. تواصل مع الدعم.";
+  }
+});
 
 document.getElementById("iosDone").addEventListener("click", markInstalled);
 
