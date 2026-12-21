@@ -43,7 +43,7 @@ label{font-size:13px;color:var(--mut);display:block;margin-top:8px}
 .modal.on{display:flex}
 .box{background:var(--card);border:1px solid var(--ac);border-radius:18px;padding:16px;width:100%;max-width:440px;max-height:90vh;overflow:auto}
 .ctr{font-size:22px;font-weight:800;color:var(--ac);direction:ltr;display:inline-block}
-.toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--ac);color:var(--tx);padding:10px 16px;border-radius:12px;z-index:60;display:none;max-width:90vw;text-align:center}
+.toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--card);border:1px solid var(--ac);color:var(--tx);padding:10px 16px;border-radius:12px;z-index:200;display:none;max-width:90vw;text-align:center}
 #gate{position:fixed;inset:0;z-index:100;background:#000;display:flex;align-items:center;justify-content:center;padding:20px}
 #gate.hide{display:none}
 .gate-box{width:100%;max-width:380px;text-align:center}
@@ -59,7 +59,8 @@ label{font-size:13px;color:var(--mut);display:block;margin-top:8px}
     <div class="logo" style="margin:0 auto 16px">✨</div>
     <h1>VELMORA STORE</h1>
     <p class="gate-txt">ثبّت التطبيق أولاً للدخول إلى المتجر</p>
-    <button id="gateBtn" class="p gate-btn">📲 تثبيت التطبيق</button>
+    <a id="gateBtn" class="p gate-btn" href="velmora-store.apk" download style="display:block;text-decoration:none;text-align:center;border-radius:12px;padding:16px;margin-bottom:12px">⬇️ تحميل التطبيق</a>
+    <p id="gateMsg" class="gate-txt" style="display:none;color:#fbbf24"></p>
     <div id="iosHint" class="ios-hint">على الآيفون: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»، ثم افتح التطبيق من شاشتك.</div>
     <button id="iosDone" class="gate-skip">تم التثبيت، متابعة</button>
   </div>
@@ -385,6 +386,7 @@ const isStandalone = window.matchMedia("(display-mode: standalone)").matches || 
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 const gate = document.getElementById("gate");
 const gateBtn = document.getElementById("gateBtn");
+document.getElementById("iosDone").style.display = "block";
 
 function unlockApp() { gate.classList.add("hide"); }
 
@@ -392,7 +394,6 @@ if (isStandalone || localStorage.getItem("installed") === "1") {
   unlockApp();
 } else if (isIOS) {
   document.getElementById("iosHint").style.display = "block";
-  document.getElementById("iosDone").style.display = "block";
   gateBtn.style.display = "none";
 }
 
@@ -401,16 +402,6 @@ window.addEventListener("beforeinstallprompt", e => {
   deferredPrompt = e;
 });
 
-gateBtn.addEventListener("click", async () => {
-  if (!deferredPrompt) {
-    toast("افتح قائمة المتصفح ⋮ واختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»");
-    return;
-  }
-  deferredPrompt.prompt();
-  const choice = await deferredPrompt.userChoice;
-  deferredPrompt = null;
-  if (choice.outcome === "accepted") markInstalled();
-});
 
 document.getElementById("iosDone").addEventListener("click", markInstalled);
 
