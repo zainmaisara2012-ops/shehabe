@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Admin - VELMORA</title>
+<style>*{box-sizing:border-box;font-family:Tahoma}body{margin:0;background:#f4f7ff;padding:15px;max-width:900px;margin:auto}.card{background:#fff;border-radius:18px;padding:16px;margin:12px 0}input,textarea{width:100%;padding:12px;margin:6px 0;border:2px solid #e2e8f0;border-radius:12px}.btn{width:100%;background:linear-gradient(135deg,#0066ff,#00c2ff);color:#fff;border:none;padding:13px;border-radius:12px;font-weight:900;cursor:pointer}.green{background:#22c55e}.red{background:#ef4444}.ord{border-bottom:1px solid #eee;padding:12px 0}.prod{display:flex;gap:12px;align-items:center;border:1px solid #eee;border-radius:12px;padding:10px;margin:8px 0}.prod img{width:80px;height:80px;object-fit:cover;border-radius:10px}</style></head>
+<body>
+<h1 style="color:#0066ff">VELMORA 👑 لوحة الأدمن - متصل Firebase ✅</h1>
+<p id="status">⏳ جاري الاتصال...</p>
+<div class="card"><h3>➕ إضافة منتج جديد - بيبين عند الزبون فوراً</h3>
+<input id="p_name" placeholder="اسم المنتج"><input id="p_price" type="number" placeholder="السعر $"><input id="p_img" placeholder="رابط صورة المنتج"><textarea id="p_desc" placeholder="وصف المنتج"></textarea><button class="btn" onclick="addProduct()">إضافة المنتج ✅</button></div>
+<div class="card"><h3>🛍️ منتجاتي</h3><div id="products"></div></div>
+<div class="card"><h3>📦 الطلبات الواردة</h3><div id="orders"></div></div>
+<div class="card"><h3>👥 المستخدمين</h3><div id="users"></div></div>
+<div class="card"><h3>🎁 كود خصم - 5 أرقام</h3><input id="c_code" maxlength="5" placeholder="الكود"><input id="c_percent" type="number" placeholder="نسبة الخصم %"><input id="c_attempts" type="number" placeholder="عدد المحاولات"><input id="c_days" type="number" placeholder="المدة بالأيام"><button class="btn" onclick="addCode()">إنشاء كود</button><div id="codes"></div></div>
+<div class="card"><h3>⚙️ إعدادات الدعم</h3><input id="s_wa" placeholder="رقم واتساب"><input id="s_tg" placeholder="معرف تيليجرام"><button class="btn" onclick="saveSet()">حفظ</button></div>
+
+<script type="importmap">{"imports":{"firebase/app":"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js","firebase/firestore":"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js"}}</script>
+<script type="module">
+import { initializeApp } from "firebase/app";
+import { getFirestore, collection, addDoc, getDocs, onSnapshot, doc, updateDoc, deleteDoc, query, orderBy } from "firebase/firestore";
+const firebaseConfig = {
+  apiKey: "AIzaSyCU2JTPggaIP5oKgYnGyqZfiwIqBKaNkR8",
+  authDomain: "sshabe.firebaseapp.com",
+  projectId: "sshabe",
+  storageBucket: "sshabe.firebasestorage.app",
+  messagingSenderId: "360817735833",
+  appId: "1:360817735833:web:b6083b6f7505cf3e31a008"
+};
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+window.addProduct=async()=>{
+  let name=document.getElementById('p_name').value.trim(), price=document.getElementById('p_price').value, img=document.getElementById('p_img').value.trim(), desc=document.getElementById('p_desc').value.trim();
+  if(!name||!price) return alert('حط اسم المنتج والسعر');
+  await addDoc(collection(db,"products"), {name, price:parseFloat(price), img:img||'https://via.placeholder.com/600x300/0066ff/ffffff?text=VELMORA', desc, createdAt:Date.now()});
+  document.getElementById('p_name').value=''; document.getElementById('p_price').value=''; document.getElementById('p_img').value=''; document.getElementById('p_desc').value='';
+  alert('تمت إضافة المنتج، صار يبين عند الزبون فوراً ✅');
+};
+window.delProduct=async(id)=>{ if(!confirm('حذف المنتج؟'))return; await deleteDoc(doc(db,"products",id)); };
+window.editPrice=async(id,oldPrice)=>{ let np=prompt('السعر الجديد $:',oldPrice); if(!np) return; await updateDoc(doc(db,"products",id),{price:parseFloat(np)}); };
+window.doneOrder=async(id)=>{ await updateDoc(doc(db,"orders",id),{status:'تمت'}); };
+window.addCode=async()=>{
+  let code=document.getElementById('c_code').value; if(code.length!==5) return alert('الكود 5 أرقام');
+  await addDoc(collection(db,"codes"), {code, percent:document.getElementById('c_percent').value||20, attempts:document.getElementById('c_attempts').value||3, days:document.getElementById('c_days').value||7, active:true});
+  alert('تم إنشاء الكود'); 
+};
+window.toggleCode=async(id,cur)=>{ await updateDoc(doc(db,"codes",id),{active:!cur}); };
+window.saveSet=async()=>{
+  let snap=await getDocs(collection(db,"settings"));
+  let data={whatsapp:document.getElementById('s_wa').value, telegram:document.getElementById('s_tg').value};
+  if(snap.empty) await addDoc(collection(db,"settings"), data); else await updateDoc(doc(db,"settings",snap.docs[0].id), data);
+  alert('تم الحفظ ✅');
+};
+onSnapshot(collection(db,"products"), (snap)=>{
+  document.getElementById('status').innerText='✅ متصل - '+snap.size+' منتج';
+  document.getElementById('products').innerHTML=snap.docs.map(d=>{let p=d.data(); return `<div class="prod"><img src="${p.img}"><div style="flex:1"><b>${p.name}</b><br>$${p.price} - ${p.desc||''}</div><button onclick="editPrice('${d.id}',${p.price})">تعديل السعر</button> <button onclick="delProduct('${d.id}')" style="background:#ef4444;color:#fff;border:none;padding:8px;border-radius:8px">حذف</button></div>`}).join('')||'لا يوجد منتجات';
+});
+onSnapshot(query(collection(db,"orders"), orderBy("createdAt","desc")), (snap)=>{
+  document.getElementById('orders').innerHTML=snap.docs.map(d=>{let o=d.data(); return `<div class="ord"><b>${o.product}</b> - $${o.price} ${o.discount?`(خصم ${o.discount}%)`:''}<br>👤 ${o.user} | 📞 ${o.phone} (${o.type}) <button onclick="navigator.clipboard.writeText('${o.phone}');alert('تم النسخ')">📋 نسخ</button> <button onclick="window.open('https://wa.me/${o.phone}')">💬 واتساب</button><br>📐 <b>الطول: ${o.len} cm × العرض: ${o.wid} cm</b><br>📏 القياس: ${o.size}<br>📝 ${o.desc}<br>📅 ${o.date} | ${o.status}<br><button class="btn green" style="margin-top:8px" onclick="doneOrder('${d.id}')">تم الإنجاز ✅</button></div>`}).join('')||'لا يوجد طلبات';
+});
+onSnapshot(collection(db,"users"), (snap)=>{
+  document.getElementById('users').innerHTML=snap.docs.map(d=>{let u=d.data(); return `<div style="padding:8px 0;border-bottom:1px solid #eee">${u.first} ${u.last} - ${u.phone} (${u.type})</div>`}).join('')||'لا يوجد مستخدمين';
+});
+onSnapshot(collection(db,"codes"), (snap)=>{
+  document.getElementById('codes').innerHTML=snap.docs.map(d=>{let c=d.data(); return `<div>${c.code} - ${c.percent}% - ${c.attempts} محاولة - ${c.active?'✅ فعال':'⛔ متوقف'} <button onclick="toggleCode('${d.id}',${c.active})">إيقاف/تفعيل</button></div>`}).join('');
+});
+onSnapshot(collection(db,"settings"), (snap)=>{ if(!snap.empty){let s=snap.docs[0].data(); document.getElementById('s_wa').value=s.whatsapp||''; document.getElementById('s_tg').value=s.telegram||'';} });
+</script>
+</body>
+</html>
